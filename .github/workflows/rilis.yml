@@ -1,0 +1,26 @@
+name: Rilis tema
+
+on:
+  push:
+    branches: [main]
+    paths: ['SEO-KB/**', '.github/workflows/rilis.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  rilis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Periksa sintaks PHP
+        run: find SEO-KB -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Buat rilis bila versinya baru
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versi=$(sed -n 's/^Version:[[:space:]]*//p' SEO-KB/style.css | tr -d '\r')
+          [[ "$versi" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Versi tidak sah: $versi"; exit 1; }
+          if gh release view "v$versi" >/dev/null 2>&1; then echo "v$versi sudah ada"; exit 0; fi
+          zip -qr SEO-KB.zip SEO-KB
+          gh release create "v$versi" SEO-KB.zip --target "$GITHUB_SHA" --title "v$versi" --notes "Tema SEO-KB $versi"
